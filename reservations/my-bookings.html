@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My bookings | Rental Desk</title>
+    <link rel="stylesheet" href="../frontend/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="css/reservations.css">
+</head>
+<body class="rental-page" data-view="history">
+<nav class="navbar header" aria-label="Main navigation">
+    <div class="container rental-nav">
+        <a class="brand" href="index.php">Rental Desk</a>
+        <div class="rental-links" id="rentalLinks"></div>
+        <div class="rental-account" id="rentalAccount"></div>
+    </div>
+</nav>
+<main class="container">
+    <div class="rental-split mb-4">
+        <div><h1 class="page-title">My bookings</h1><p class="page-subtitle mb-0">View your rental history and manage upcoming reservations.</p></div>
+        <a class="btn btn-primary" href="find-car.html">Find a car</a>
+    </div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section class="card mb-3" aria-label="Reservations">
+        <div class="card-body rental-toolbar mb-0">
+            <div class="rental-tabs" id="statusTabs" role="group" aria-label="Filter by status"></div>
+            <label class="visually-hidden" for="searchBookings">Vehicle or booking ID</label>
+            <input type="search" class="form-control" id="searchBookings" placeholder="Vehicle or booking ID">
+        </div>
+        <div class="table-responsive">
+            <table class="table rental-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Booking ID</th>
+                        <th scope="col">Vehicle</th>
+                        <th scope="col">Rental dates</th>
+                        <th scope="col">Est. total</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingsTable"></tbody>
+            </table>
+        </div>
+        <div class="card-body py-3 rental-split">
+            <span class="small-text" id="pageLabel" aria-live="polite"></span>
+            <div class="rental-buttons">
+                <button class="btn btn-white btn-small" id="previousPage" type="button" disabled>Previous</button>
+                <button class="btn btn-white btn-small" id="nextPage" type="button" disabled>Next</button>
+            </div>
+        </div>
+    </section>
+    <div class="info-box"><b>Changing your plans?</b> You can modify or cancel a pending or confirmed booking before its pick-up date.</div>
+</main>
+<footer class="footer"><div class="container rental-split"><span>Rental Desk · Car Rental Management System</span><span>Central branch</span></div></footer>
+<dialog class="rental-dialog" id="manageDialog" aria-labelledby="manageHeading">
+    <h2 class="section-title" id="manageHeading">Reservation</h2>
+    <dl id="bookingDetails"></dl>
+    <div id="actionMessage" role="status"></div>
+    <div class="rental-buttons" id="manageActions"></div>
+    <button class="btn btn-white btn-small mt-3" type="button" id="closeManage">Close</button>
+</dialog>
+<script src="../frontend/js/common.js"></script>
+<script src="js/rental-common.js"></script>
+<script src="js/bookings.js"></script>
+</body>
+</html>
