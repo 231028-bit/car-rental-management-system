@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User management | Rental Desk</title>
+    <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar header">
+    <div class="container">
+        <a class="brand" href="user-management.html">Rental Desk</a>
+        <div>
+            <a class="header-link" id="usersLink" href="user-management.html" style="display: none;">Users</a>
+            <a class="header-link" href="profile.html">My profile</a>
+        </div>
+        <div>
+            <span class="user-label" id="userLabel"></span>
+            <a class="header-link" href="../backend/auth/logout.php">Sign out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h1 class="page-title">User management</h1>
+            <p class="page-subtitle">Create accounts, update details and roles, and control who can sign in.</p>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openAddForm()">Add user</button>
+    </div>
+
+    <div id="message"></div>
+
+    <div class="card mb-4" id="userFormCard" style="display: none;">
+        <div class="card-body">
+            <h2 class="section-title" id="formTitle">Add user</h2>
+            <div id="formMessage"></div>
+
+            <form id="userForm">
+                <input type="hidden" id="userId" name="user_id">
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="name" class="form-label">Full name</label>
+                        <input type="text" class="form-control" id="name" name="name" maxlength="100">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label">Email address</label>
+                        <input type="email" class="form-control" id="email" name="email" maxlength="150">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="phone" class="form-label">Phone number</label>
+                        <input type="text" class="form-control" id="phone" name="phone" maxlength="15">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="role" class="form-label">Role</label>
+                        <select class="form-select" id="role" name="role">
+                            <option value="Customer">Customer</option>
+                            <option value="Employee">Employee</option>
+                            <option value="Administrator">Administrator</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row" id="passwordFields">
+                    <div class="col-md-6 mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="At least 8 characters">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="confirmPassword" class="form-label">Confirm password</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirm_password">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="saveButton">Save</button>
+                <button type="button" class="btn btn-white" onclick="closeForm()">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <label for="search" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="search" placeholder="Name, email or phone">
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label for="roleFilter" class="form-label">Role</label>
+                    <select class="form-select" id="roleFilter">
+                        <option value="">All roles</option>
+                        <option value="Customer">Customer</option>
+                        <option value="Employee">Employee</option>
+                        <option value="Administrator">Administrator</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label for="statusFilter" class="form-label">Account status</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">All statuses</option>
+                        <option value="1">Active</option>
+                        <option value="0">Inactive</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title" id="userCount">Loading users...</h2>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full name</th>
+                        <th>Email address</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="info-box">
+        <b>Note</b> Users are never deleted because their reservations must be kept. Deactivate an account to stop it from signing in.
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="container">Rental Desk · Car Rental Management System</div>
+</footer>
+
+<script src="js/common.js"></script>
+<script src="js/user-management.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account | Rental Desk</title>
+    <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar header">
+    <div class="container">
+        <a class="brand" href="login.html">Rental Desk</a>
+        <a class="header-link" href="login.html">Sign in</a>
+    </div>
+</nav>
+
+<div class="auth-box">
+    <h1 class="page-title">Create your account</h1>
+    <p class="page-subtitle">Register as a customer to rent cars and manage your bookings.</p>
+
+    <div class="card">
+        <div class="card-body">
+            <div id="message"></div>
+
+            <form id="registerForm">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Full name</label>
+                    <input type="text" class="form-control" id="name" name="name" maxlength="100" placeholder="e.g. Ahmad Saleh">
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email address</label>
+                    <input type="email" class="form-control" id="email" name="email" maxlength="150" placeholder="name@example.com">
+                </div>
+
+                <div class="mb-3">
+                    <label for="phone" class="form-label">Phone number</label>
+                    <input type="text" class="form-control" id="phone" name="phone" maxlength="15" placeholder="e.g. 0599123456">
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="At least 8 characters">
+                        <button type="button" class="btn show-button" onclick="togglePassword('password', this)">Show</button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="confirmPassword" class="form-label">Confirm password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="confirmPassword" name="confirm_password" placeholder="Repeat your password">
+                        <button type="button" class="btn show-button" onclick="togglePassword('confirmPassword', this)">Show</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" id="registerButton">Create account</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="text-center mt-4">Already have an account? <a href="login.html">Sign in</a></p>
+</div>
+
+<footer class="footer">
+    <div class="container">Rental Desk · Car Rental Management System</div>
+</footer>
+
+<script src="js/common.js"></script>
+<script src="js/register.js"></script>
+</body>
+</html>
