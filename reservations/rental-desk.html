@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rental desk | Rental Desk</title>
+    <link rel="stylesheet" href="../frontend/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="css/reservations.css">
+</head>
+<body class="rental-page" data-view="desk">
+<nav class="navbar header" aria-label="Main navigation">
+    <div class="container rental-nav">
+        <a class="brand" href="index.php">Rental Desk</a>
+        <div class="rental-links" id="rentalLinks"></div>
+        <div class="rental-account" id="rentalAccount"></div>
+    </div>
+</nav>
+<main class="container">
+    <div class="rental-split mb-4">
+        <div><h1 class="page-title">Rental desk</h1><p class="page-subtitle mb-0">Manage bookings, pick-ups, and returns in one place.</p></div>
+        <a class="btn btn-primary" href="find-car.html">Create rental</a>
+    </div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section class="row g-3 mb-4" aria-label="Rental summary">
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+            <span class="small-text">Active rentals</span><strong class="rental-metric" id="activeCount">–</strong><span class="small-text">Confirmed for today</span>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+            <span class="small-text">Today’s pick-ups</span><strong class="rental-metric" id="pickupCount">–</strong><span class="small-text">Confirmed to start today</span>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+            <span class="small-text">Today’s returns</span><strong class="rental-metric" id="returnCount">–</strong><span class="small-text">Confirmed to return today</span>
+        </div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+            <span class="small-text">Pending requests</span><strong class="rental-metric" id="pendingCount">–</strong><span class="small-text">Awaiting review</span>
+        </div></div></div>
+    </section>
+    <section class="card mb-3" aria-label="Reservations">
+        <div class="card-body rental-toolbar mb-0">
+            <div class="rental-tabs" id="statusTabs" role="group" aria-label="Filter by status"></div>
+            <label class="visually-hidden" for="searchBookings">Name or booking ID</label>
+            <input type="search" class="form-control" id="searchBookings" placeholder="Name or booking ID">
+        </div>
+        <div class="table-responsive">
+            <table class="table rental-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Booking ID</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Vehicle</th>
+                        <th scope="col">Rental dates</th>
+                        <th scope="col">Est. total</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingsTable"></tbody>
+            </table>
+        </div>
+        <div class="card-body py-3 rental-split">
+            <span class="small-text" id="pageLabel" aria-live="polite"></span>
+            <div class="rental-buttons">
+                <button class="btn btn-white btn-small" id="previousPage" type="button" disabled>Previous</button>
+                <button class="btn btn-white btn-small" id="nextPage" type="button" disabled>Next</button>
+            </div>
+        </div>
+    </section>
+    <div class="row g-3 mt-1">
+        <div class="col-md-6"><div class="card h-100"><div class="card-body">
+            <h2 class="section-title mb-1">Before pick-up</h2><p class="small-text mb-0">Review the booking and verify the customer’s driving license and ID.</p>
+        </div></div></div>
+        <div class="col-md-6"><div class="card h-100"><div class="card-body">
+            <h2 class="section-title mb-1">When a car returns</h2><p class="small-text mb-0">Check the vehicle at the branch, then mark the confirmed rental as completed.</p>
+        </div></div></div>
+    </div>
+</main>
+<footer class="footer"><div class="container rental-split"><span>Rental Desk · Car Rental Management System</span><span>Central branch</span></div></footer>
+<dialog class="rental-dialog" id="manageDialog" aria-labelledby="manageHeading">
+    <h2 class="section-title" id="manageHeading">Reservation</h2>
+    <dl id="bookingDetails"></dl>
+    <div id="actionMessage" role="status"></div>
+    <div class="rental-buttons" id="manageActions"></div>
+    <button class="btn btn-white btn-small mt-3" type="button" id="closeManage">Close</button>
+</dialog>
+<script src="../frontend/js/common.js"></script>
+<script src="js/rental-common.js"></script>
+<script src="js/bookings.js"></script>
+</body>
+</html>
