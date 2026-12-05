@@ -95,3 +95,56 @@ function emailExists($email, $exceptUserId)
     }
     return false;
 }
+
+function validateVehicle($make, $model, $year, $plateNumber, $carType, $pricePerDay, $status)
+{
+    $maxYear = (int) date('Y') + 1;
+
+    if ($make == '' || strlen($make) > 50) {
+        return 'Please enter the make (up to 50 characters).';
+    }
+    if ($model == '' || strlen($model) > 50) {
+        return 'Please enter the model (up to 50 characters).';
+    }
+    if (!preg_match('/^[0-9]{4}$/', $year) || $year < 1990 || $year > $maxYear) {
+        return 'Year must be between 1990 and ' . $maxYear . '.';
+    }
+    if ($plateNumber == '' || strlen($plateNumber) > 30) {
+        return 'Please enter the plate number (up to 30 characters).';
+    }
+    if ($carType != 'Sedan' && $carType != 'SUV' && $carType != 'Hatchback' && $carType != 'Luxury' && $carType != 'Van') {
+        return 'Please choose a valid car type.';
+    }
+    if (!is_numeric($pricePerDay) || $pricePerDay <= 0 || $pricePerDay > 10000) {
+        return 'Price per day must be a number greater than 0.';
+    }
+    if ($status != 'Available' && $status != 'Maintenance' && $status != 'Unavailable') {
+        return 'Please choose a valid status.';
+    }
+    return '';
+}
+
+function plateExists($plateNumber, $exceptVehicleId)
+{
+    global $pdo;
+
+    $stmt = $pdo->prepare('SELECT vehicle_id FROM vehicles WHERE plate_number = ? AND vehicle_id != ?');
+    $stmt->execute([$plateNumber, $exceptVehicleId]);
+
+    if ($stmt->fetch()) {
+        return true;
+    }
+    return false;
+}
+
+// Employees and administrators can manage vehicles.
+function checkStaff()
+{
+    $user = checkLogin();
+
+    if ($user['role'] != 'Employee' && $user['role'] != 'Administrator') {
+        sendResponse(false, 'You do not have permission to do this.');
+    }
+
+    return $user;
+}

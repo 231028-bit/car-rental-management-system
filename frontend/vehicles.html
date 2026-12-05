@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicles | Rental Desk</title>
+    <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar header">
+    <div class="container">
+        <a class="brand" href="vehicles.html">Rental Desk</a>
+        <div>
+            <a class="header-link" href="vehicles.html">Vehicles</a>
+            <a class="header-link" id="usersLink" href="user-management.html" style="display: none;">Users</a>
+            <a class="header-link" href="profile.html">My profile</a>
+        </div>
+        <div>
+            <span class="user-label" id="userLabel"></span>
+            <a class="header-link" href="../backend/auth/logout.php">Sign out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h1 class="page-title">Vehicles</h1>
+            <p class="page-subtitle" id="pageSubtitle">Browse our cars and open one to see its details.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="addButton" style="display: none;" onclick="openAddForm()">Add vehicle</button>
+    </div>
+
+    <div id="message"></div>
+
+    <div class="card mb-4" id="vehicleFormCard" style="display: none;">
+        <div class="card-body">
+            <h2 class="section-title" id="formTitle">Add vehicle</h2>
+            <div id="formMessage"></div>
+
+            <form id="vehicleForm">
+                <input type="hidden" id="vehicleId" name="vehicle_id">
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="make" class="form-label">Make</label>
+                        <input type="text" class="form-control" id="make" name="make" maxlength="50" placeholder="e.g. Toyota">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="model" class="form-label">Model</label>
+                        <input type="text" class="form-control" id="model" name="model" maxlength="50" placeholder="e.g. Corolla">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="year" class="form-label">Year</label>
+                        <input type="number" class="form-control" id="year" name="year" placeholder="e.g. 2024">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="plateNumber" class="form-label">Plate number</label>
+                        <input type="text" class="form-control" id="plateNumber" name="plate_number" maxlength="30" placeholder="e.g. PA-1011">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="carType" class="form-label">Car type</label>
+                        <select class="form-select" id="carType" name="car_type">
+                            <option value="Sedan">Sedan</option>
+                            <option value="SUV">SUV</option>
+                            <option value="Hatchback">Hatchback</option>
+                            <option value="Luxury">Luxury</option>
+                            <option value="Van">Van</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label for="pricePerDay" class="form-label">Price per day ($)</label>
+                        <input type="number" class="form-control" id="pricePerDay" name="price_per_day" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="Available">Available</option>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Unavailable">Unavailable</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="saveButton">Save</button>
+                <button type="button" class="btn btn-white" onclick="closeForm()">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-2">
+                    <label for="search" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="search" placeholder="Make, model or plate number">
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label for="typeFilter" class="form-label">Car type</label>
+                    <select class="form-select" id="typeFilter">
+                        <option value="">All types</option>
+                        <option value="Sedan">Sedan</option>
+                        <option value="SUV">SUV</option>
+                        <option value="Hatchback">Hatchback</option>
+                        <option value="Luxury">Luxury</option>
+                        <option value="Van">Van</option>
+                    </select>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <label for="maxPrice" class="form-label">Max price per day</label>
+                    <input type="number" class="form-control" id="maxPrice" min="0" placeholder="Any">
+                </div>
+                <div class="col-md-3 mb-2" id="statusFilterBox" style="display: none;">
+                    <label for="statusFilter" class="form-label">Status</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">All statuses</option>
+                        <option value="Available">Available</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Unavailable">Unavailable</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title" id="vehicleCount">Loading vehicles...</h2>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Vehicle</th>
+                        <th>Year</th>
+                        <th>Plate number</th>
+                        <th>Type</th>
+                        <th>Price per day</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="vehiclesTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="info-box" id="deleteNote" style="display: none;">
+        <b>Note</b> A vehicle that has reservations cannot be deleted. Set its status to Unavailable instead.
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="container">Rental Desk · Car Rental Management System</div>
+</footer>
+
+<script src="js/common.js"></script>
+<script src="js/vehicles.js"></script>
+</body>
+</html>

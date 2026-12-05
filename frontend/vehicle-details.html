@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle details | Rental Desk</title>
+    <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar header">
+    <div class="container">
+        <a class="brand" href="vehicles.html">Rental Desk</a>
+        <div>
+            <a class="header-link" href="vehicles.html">Vehicles</a>
+            <a class="header-link" id="usersLink" href="user-management.html" style="display: none;">Users</a>
+            <a class="header-link" href="profile.html">My profile</a>
+        </div>
+        <div>
+            <span class="user-label" id="userLabel"></span>
+            <a class="header-link" href="../backend/auth/logout.php">Sign out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5">
+    <p><a href="vehicles.html">&larr; Back to vehicles</a></p>
+
+    <div id="message"></div>
+
+    <div id="detailsBox" style="display: none;">
+        <h1 class="page-title" id="vehicleName"></h1>
+        <p class="page-subtitle" id="vehicleSubtitle"></p>
+
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">Vehicle information</h2>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <th>Make</th>
+                                <td id="make"></td>
+                            </tr>
+                            <tr>
+                                <th>Model</th>
+                                <td id="model"></td>
+                            </tr>
+                            <tr>
+                                <th>Year</th>
+                                <td id="year"></td>
+                            </tr>
+                            <tr>
+                                <th>Plate number</th>
+                                <td id="plateNumber"></td>
+                            </tr>
+                            <tr>
+                                <th>Car type</th>
+                                <td id="carType"></td>
+                            </tr>
+                            <tr>
+                                <th>Price per day</th>
+                                <td id="pricePerDay"></td>
+                            </tr>
+                            <tr>
+                                <th>Status</th>
+                                <td><span id="status"></span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="container">Rental Desk · Car Rental Management System</div>
+</footer>
+
+<script src="js/common.js"></script>
+<script src="js/vehicle-details.js"></script>
+</body>
+</html>
