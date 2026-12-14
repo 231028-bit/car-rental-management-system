@@ -68,11 +68,11 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `name`, `email`, `password`, `phone`, `role`) VALUES
-(1, 'Hisham', '231028@ppu.edu.ps', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC6C9x4Z6K5QJ5M5Q5Q5', '0599000001', 'Administrator'),
-(2, 'Adham', '231003@ppu.edu.ps', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC6C9x4Z6K5QJ5M5Q5Q5', '0599000002', 'Employee'),
-(3, 'Fadi', '231195@ppu.edu.ps', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC6C9x4Z6K5QJ5M5Q5Q5', '0599000003', 'Employee'),
-(4, 'Ahmad Saleh', 'ahmad@example.com', 'TEMP_PASSWORD_HASH', '0599000004', 'Customer'),
-(5, 'Omar Khalil', 'omar@example.com', 'TEMP_PASSWORD_HASH', '0599000005', 'Customer');
+(1, 'Hisham', '231028@ppu.edu.ps', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llCw1s5R9G8b5J0K5Z5e', '0599000001', 'Administrator'),
+(2, 'Adham', '231003@ppu.edu.ps', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llCw1s5R9G8b5J0K5Z5e', '0599000002', 'Employee'),
+(3, 'Fadi', '231195@ppu.edu.ps', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llCw1s5R9G8b5J0K5Z5e', '0599000003', 'Employee'),
+(4, 'Ahmad Saleh', 'ahmad@example.com', 'TEMP_PASSWORD_HASH', '0599000004', 'Customer'), --- using temp
+(5, 'Omar Khalil', 'omar@example.com', 'TEMP_PASSWORD_HASH', '0599000005', 'Customer'); --- using temp
 
 -- --------------------------------------------------------
 

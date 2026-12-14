@@ -12,13 +12,10 @@ $error = validateUser($name, $email, $phone);
 if ($error != '') {
     sendResponse(false, $error);
 }
-
 if (emailExists($email, $userId)) {
-    sendResponse(false, 'This email address is already used by another account.');
+    sendResponse(false, 'This email address is already used by another account');
 }
-
 // The role is not updated here, so users cannot change their own role.
 $stmt = $pdo->prepare('UPDATE users SET name = ?, email = ?, phone = ? WHERE user_id = ?');
 $stmt->execute([$name, $email, $phone, $userId]);
-
-sendResponse(true, 'Your profile has been updated.');
+sendResponse(true, 'Your profile has been updated');

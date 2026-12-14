@@ -9,6 +9,8 @@ try {
     chdir($previousDirectory);
 }
 
+require_once __DIR__ . '/ReservationActionStrategy.php';
+
 function bookingError($message, $code = 400)
 {
     global $pdo;
@@ -102,18 +104,11 @@ function findBooking($id, $user, $lock = false)
 
 function bookingActions($row, $user)
 {
-    $today = date('Y-m-d');
-    $pending = $row['status'] == 'Pending';
-    $confirmed = $row['status'] == 'Confirmed';
-    $staff = isRentalStaff($user);
-    $beforePickup = $row['start_date'] > $today;
-    $canEdit = ($pending || $confirmed) && ($beforePickup || ($staff && $row['start_date'] == $today));
-    return [
-        'can_edit' => $canEdit,
-        'can_cancel' => $canEdit || ($staff && $pending),
-        'can_confirm' => $staff && $pending && $row['start_date'] >= $today,
-        'can_complete' => $staff && $confirmed && $row['start_date'] <= $today
-    ];
+    $strategy = isRentalStaff($user)
+        ? new StaffReservationStrategy()
+        : new CustomerReservationStrategy();
+    $context = new ReservationActionContext($strategy);
+    return $context->actions($row, date('Y-m-d'));
 }
 
 function availableCars($start, $end, $excludeId = 0, $vehicleId = 0)

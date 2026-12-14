@@ -56,9 +56,23 @@ function checkLogin(pageFunction) {
                 document.getElementById('usersLink').style.display = 'inline';
             }
 
+            let menu = document.getElementById('usersLink');
+
+            if (!document.getElementById('reservationLink')) {
+                if (user.role == 'Customer') {
+                    menu.insertAdjacentHTML('beforebegin',
+                        '<a id="reservationLink" class="header-link" href="../reservations/find-car.html">Find a car</a> ' +
+                        '<a class="header-link" href="../reservations/my-bookings.html">My bookings</a> ');
+                } else {
+                    menu.insertAdjacentHTML('beforebegin',
+                        '<a id="reservationLink" class="header-link" href="../reservations/rental-desk.html">Reservations</a> ');
+                }
+            }
+
             pageFunction(user);
         })
-        .catch(function () {
+        .catch(function (error) {
+            console.error(error);
             alert('Could not connect to the server.');
         });
 }
