@@ -2,7 +2,7 @@
 ini_set('session.cookie_httponly', 1);
 session_start();
 
-require_once '../config/database.php';
+require_once __DIR__ . '/../config/database.php';
 
 function sendResponse($success, $message, $extraData = [])
 {
@@ -14,13 +14,13 @@ function sendResponse($success, $message, $extraData = [])
     exit;
 }
 
-// Reads the user from the database on every request,
-// so a deactivated account is logged out immediately.
+
 function checkLogin()
 {
     global $pdo;
 
     if (!isset($_SESSION['user_id'])) {
+        http_response_code(401);
         sendResponse(false, 'Please log in first.');
     }
 
@@ -30,6 +30,7 @@ function checkLogin()
 
     if (!$user || isDeactivated($user['password'])) {
         session_destroy();
+        http_response_code(401);
         sendResponse(false, 'Please log in first.');
     }
 
@@ -37,8 +38,6 @@ function checkLogin()
     return $user;
 }
 
-// A deactivated account has "!" in front of its password hash.
-// This needs no extra column, and password_verify() fails for it.
 function isDeactivated($passwordHash)
 {
     if (substr($passwordHash, 0, 1) == '!') {
@@ -50,24 +49,23 @@ function isDeactivated($passwordHash)
 function checkAdmin()
 {
     $user = checkLogin();
-
     if ($user['role'] != 'Administrator') {
+        http_response_code(403);
         sendResponse(false, 'You do not have permission to do this.');
     }
-
     return $user;
 }
 
 function validateUser($name, $email, $phone)
 {
     if ($name == '' || strlen($name) > 100) {
-        return 'Please enter a full name (up to 100 characters).';
+        return 'Please enter a full name.';
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
         return 'Please enter a valid email address.';
     }
-    if (!preg_match('/^[0-9+]{7,15}$/', $phone)) {
-        return 'Phone number must be 7 to 15 digits.';
+    if (!preg_match('/^\+?[0-9]{7,15}$/', $phone)) {
+        return 'Please enter a valid phone number.';
     }
     return '';
 }
@@ -127,7 +125,6 @@ function validateVehicle($make, $model, $year, $plateNumber, $carType, $pricePer
 function plateExists($plateNumber, $exceptVehicleId)
 {
     global $pdo;
-
     $stmt = $pdo->prepare('SELECT vehicle_id FROM vehicles WHERE plate_number = ? AND vehicle_id != ?');
     $stmt->execute([$plateNumber, $exceptVehicleId]);
 
@@ -137,14 +134,12 @@ function plateExists($plateNumber, $exceptVehicleId)
     return false;
 }
 
-// Employees and administrators can manage vehicles.
 function checkStaff()
 {
     $user = checkLogin();
-
     if ($user['role'] != 'Employee' && $user['role'] != 'Administrator') {
+        http_response_code(403);
         sendResponse(false, 'You do not have permission to do this.');
     }
-
     return $user;
 }

@@ -4,7 +4,6 @@ let loginButton = document.getElementById('loginButton');
 loginForm.addEventListener('submit', function (event) {
     event.preventDefault();
     hideMessage('message');
-
     let email = document.getElementById('email').value.trim();
     let password = document.getElementById('password').value;
 
@@ -12,10 +11,8 @@ loginForm.addEventListener('submit', function (event) {
         showMessage('message', 'Please enter your email and password.', 'danger');
         return;
     }
-
     loginButton.disabled = true;
     loginButton.textContent = 'Signing in...';
-
     fetch('../backend/auth/login.php', {
         method: 'POST',
         body: new FormData(loginForm)

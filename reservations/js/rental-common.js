@@ -64,12 +64,18 @@ function drawRentalNav() {
     let account = document.getElementById('rentalAccount');
     links.replaceChildren();
     account.replaceChildren();
+
+    if (rentalUser) {
+        links.appendChild(rentalLink('Vehicles', '../frontend/vehicles.html', false));
+    }
+
     if (staffSession()) {
         links.appendChild(rentalLink('Rentals', 'rental-desk.html', currentRentalPage == 'desk'));
     }
+
     links.appendChild(rentalLink('Find a car', 'find-car.html', currentRentalPage == 'find'));
+
     if (staffSession()) {
-        links.appendChild(rentalLink('Vehicles', '../frontend/vehicles.html', false));
         if (rentalUser.role == 'Administrator') {
             links.appendChild(rentalLink('Users', '../frontend/user-management.html', false));
         }

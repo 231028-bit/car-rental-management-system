@@ -17,5 +17,4 @@ foreach ($rows as $row) {
     unset($row['password']);
     $users[] = $row;
 }
-
 sendResponse(true, 'Users loaded.', ['users' => $users]);

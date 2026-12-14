@@ -17,17 +17,13 @@ $stmt->execute([$vehicleId]);
 if (!$stmt->fetch()) {
     sendResponse(false, 'Vehicle not found.');
 }
-
 $error = validateVehicle($make, $model, $year, $plateNumber, $carType, $pricePerDay, $status);
 if ($error != '') {
     sendResponse(false, $error);
 }
-
 if (plateExists($plateNumber, $vehicleId)) {
     sendResponse(false, 'This plate number is already used by another vehicle.');
 }
-
 $stmt = $pdo->prepare('UPDATE vehicles SET make = ?, model = ?, year = ?, plate_number = ?, car_type = ?, price_per_day = ?, status = ? WHERE vehicle_id = ?');
 $stmt->execute([$make, $model, $year, $plateNumber, $carType, $pricePerDay, $status, $vehicleId]);
-
 sendResponse(true, 'Vehicle updated successfully.');

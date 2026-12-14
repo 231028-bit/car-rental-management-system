@@ -1,9 +1,8 @@
 <?php
 require_once '../includes/functions.php';
+//Retrieves vehicles according to the authenticated user's role
 
 $user = checkLogin();
-
-// Customers only see vehicles that can be rented.
 if ($user['role'] == 'Customer') {
     $stmt = $pdo->prepare("SELECT * FROM vehicles WHERE status = 'Available' ORDER BY vehicle_id");
 } else {
@@ -11,5 +10,4 @@ if ($user['role'] == 'Customer') {
 }
 $stmt->execute();
 $vehicles = $stmt->fetchAll();
-
 sendResponse(true, 'Vehicles loaded.', ['vehicles' => $vehicles]);

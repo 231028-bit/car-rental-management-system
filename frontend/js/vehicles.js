@@ -32,9 +32,10 @@ function loadVehicles() {
                 showMessage('message', data.message, 'danger');
             }
         })
-        .catch(function () {
-            showMessage('message', 'Could not connect to the server.', 'danger');
-        });
+        .catch(function (error) {
+    console.error(error);
+    showMessage('message', 'Could not connect to the server', 'danger');
+});
 }
 
 function showVehicles() {
@@ -128,6 +129,14 @@ function addVehicleRow(table, vehicle) {
         });
         actionsCell.appendChild(editButton);
 
+        let duplicateButton = document.createElement('button');
+        duplicateButton.className = 'btn btn-white btn-small me-1';
+        duplicateButton.textContent = 'Duplicate';
+        duplicateButton.addEventListener('click', function () {
+            openDuplicateForm(vehicle);
+        });
+        actionsCell.appendChild(duplicateButton);
+
         let deleteButton = document.createElement('button');
         deleteButton.className = 'btn btn-white btn-small';
         deleteButton.textContent = 'Delete';
@@ -144,6 +153,26 @@ function openAddForm() {
     document.getElementById('vehicleId').value = '';
     document.getElementById('formTitle').textContent = 'Add vehicle';
     document.getElementById('vehicleFormCard').style.display = 'block';
+}
+
+function openDuplicateForm(vehicle) {
+    fetch('../backend/vehicles/duplicate_vehicle.php?vehicle_id=' + encodeURIComponent(vehicle.vehicle_id))
+        .then(function (response) {
+            return response.json();
+        })
+        .then(function (data) {
+            if (!data.success) {
+                showMessage('message', data.message, 'danger');
+                return;
+            }
+            openEditForm(data.vehicle);
+            document.getElementById('vehicleId').value = '';
+            document.getElementById('formTitle').textContent = 'Duplicate vehicle - enter a new plate number';
+            document.getElementById('plateNumber').focus();
+        })
+        .catch(function () {
+            showMessage('message', 'Could not connect to the server.', 'danger');
+        });
 }
 
 function openEditForm(vehicle) {
