@@ -1,21 +1,18 @@
 <?php
-// The team's shared helper loads its database configuration relative to the working directory.
-$teamIncludes = dirname(__DIR__, 2) . '/backend/includes';
-$previousDirectory = getcwd();
-try {
-    chdir($teamIncludes);
-    require_once $teamIncludes . '/functions.php';
-} finally {
-    chdir($previousDirectory);
-}
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Models\Reservation;
+use Models\User;
+use Models\Vehicle;
 
+require_once __DIR__ . '/../../backend/includes/functions.php';
 require_once __DIR__ . '/ReservationActionStrategy.php';
 
+// Roll back any unfinished booking changes before sending the error.
 function bookingError($message, $code = 400)
 {
-    global $pdo;
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
+    $connection = Capsule::connection();
+    if ($connection->transactionLevel() > 0) {
+        $connection->rollBack();
     }
     http_response_code($code);
     sendResponse(false, $message);
@@ -81,74 +78,64 @@ function checkRentalDates($start, $end)
     }
 }
 
+// Limit customers to their own bookings and lock the row before changes.
 function findBooking($id, $user, $lock = false)
 {
-    global $pdo;
-    $sql = 'SELECT * FROM reservations WHERE reservation_id = ?';
-    $values = [$id];
+    $query = Reservation::query();
     if (!isRentalStaff($user)) {
-        $sql .= ' AND customer_id = ?';
-        $values[] = $user['user_id'];
+        $query->where('customer_id', $user['user_id']);
     }
     if ($lock) {
-        $sql .= ' FOR UPDATE';
+        $query->lockForUpdate();
     }
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($values);
-    $row = $stmt->fetch();
-    if (!$row) {
+    $booking = $query->find($id);
+    if (!$booking) {
         bookingError('Reservation not found.', 404);
     }
-    return $row;
+    return $booking;
 }
 
-function bookingActions($row, $user)
+// Pass the same array of booking fields to the existing strategy.
+function bookingActions($booking, $user)
 {
     $strategy = isRentalStaff($user)
         ? new StaffReservationStrategy()
         : new CustomerReservationStrategy();
     $context = new ReservationActionContext($strategy);
-    return $context->actions($row, date('Y-m-d'));
+    return $context->actions($booking->attributesToArray(), date('Y-m-d'));
 }
 
+// Find available vehicles without overlapping active reservations.
 function availableCars($start, $end, $excludeId = 0, $vehicleId = 0)
 {
-    global $pdo;
-    // Return day is free for the next rental. An edit ignores only the booking being edited.
-    $sql = "SELECT v.vehicle_id, v.make, v.model, v.year, v.car_type, v.price_per_day
-            FROM vehicles v
-            WHERE v.status = 'Available'
-              AND NOT EXISTS (
-                  SELECT 1 FROM reservations r
-                  WHERE r.vehicle_id = v.vehicle_id
-                    AND r.status IN ('Pending', 'Confirmed')
-                    AND r.start_date < ? AND r.end_date > ?
-                    AND r.reservation_id <> ?
-              )";
-    $values = [$end, $start, $excludeId];
+    $cars = Vehicle::where('status', 'Available')
+        ->whereDoesntHave('reservations', function ($query) use ($start, $end, $excludeId) {
+            // Return day is free for the next rental. Ignore only the booking being edited.
+            $query->whereIn('status', ['Pending', 'Confirmed'])
+                ->where('start_date', '<', $end)
+                ->where('end_date', '>', $start)
+                ->where('reservation_id', '!=', $excludeId);
+        });
     if ($vehicleId) {
-        $sql .= ' AND v.vehicle_id = ?';
-        $values[] = $vehicleId;
+        $cars->where('vehicle_id', $vehicleId);
     }
-    $stmt = $pdo->prepare($sql . ' ORDER BY v.price_per_day, v.make, v.model, v.vehicle_id');
-    $stmt->execute($values);
-    return $stmt->fetchAll();
+    return $cars->orderBy('price_per_day')->orderBy('make')->orderBy('model')->orderBy('vehicle_id')
+        ->get(['vehicle_id', 'make', 'model', 'year', 'car_type', 'price_per_day'])->toArray();
 }
 
+// Check the selected car again inside the transaction.
 function checkCarForBooking($vehicleId, $start, $end, $excludeId = 0)
 {
-    global $pdo;
-    // All booking writes that claim a car take this lock before checking its dates.
-    $stmt = $pdo->prepare('SELECT status FROM vehicles WHERE vehicle_id = ? FOR UPDATE');
-    $stmt->execute([$vehicleId]);
-    if ($stmt->fetchColumn() !== 'Available' || !availableCars($start, $end, $excludeId, $vehicleId)) {
+    // Lock the vehicle before checking its dates so competing bookings wait.
+    $vehicle = Vehicle::lockForUpdate()->find($vehicleId);
+    if (!$vehicle || $vehicle->status !== 'Available' || !availableCars($start, $end, $excludeId, $vehicleId)) {
         bookingError('This car is no longer available for those dates. Search again to choose another car.', 409);
     }
 }
 
+// Create or edit a booking only after checking permissions and availability.
 function saveBooking($editing)
 {
-    global $pdo;
     requireBookingPost();
     $user = bookingUser();
     $start = $_POST['start_date'] ?? '';
@@ -158,42 +145,44 @@ function saveBooking($editing)
     $id = $editing ? bookingId($_POST['reservation_id'] ?? '') : 0;
     $customerId = $user['user_id'];
 
-    $pdo->beginTransaction();
+    // Keep all locks until the booking has been saved.
+    $connection = Capsule::connection();
+    $connection->beginTransaction();
     if ($editing) {
-        $row = findBooking($id, $user, true);
-        if (!bookingActions($row, $user)['can_edit']) {
+        $booking = findBooking($id, $user, true);
+        if (!bookingActions($booking, $user)['can_edit']) {
             bookingError('This reservation can no longer be changed.', 409);
         }
     } elseif (isRentalStaff($user)) {
         $customerId = bookingId($_POST['customer_id'] ?? '');
-        $stmt = $pdo->prepare("SELECT password FROM users WHERE user_id = ? AND role = 'Customer' FOR UPDATE");
-        $stmt->execute([$customerId]);
-        $hash = $stmt->fetchColumn();
-        if (!$hash || isDeactivated($hash)) {
+        // Keep the customer active while staff create the reservation.
+        $customer = User::where('role', 'Customer')->lockForUpdate()->find($customerId);
+        if (!$customer || !$customer->password || isDeactivated($customer->password)) {
             bookingError('Choose an active customer account.');
         }
     }
     checkCarForBooking($vehicleId, $start, $end, $id);
 
-    if ($editing) {
-        $stmt = $pdo->prepare('UPDATE reservations SET vehicle_id = ?, start_date = ?, end_date = ? WHERE reservation_id = ?');
-        $stmt->execute([$vehicleId, $start, $end, $id]);
-        $message = 'Reservation updated.';
-    } else {
-        $stmt = $pdo->prepare("INSERT INTO reservations (customer_id, vehicle_id, start_date, end_date, status)
-                               VALUES (?, ?, ?, ?, 'Pending')");
-        $stmt->execute([$customerId, $vehicleId, $start, $end]);
-        $id = (int) $pdo->lastInsertId();
-        $message = 'Reservation created.';
+    if (!$editing) {
+        $booking = new Reservation();
+        $booking->customer_id = $customerId;
+        $booking->status = 'Pending';
     }
-    $pdo->commit();
+    $booking->vehicle_id = $vehicleId;
+    $booking->start_date = $start;
+    $booking->end_date = $end;
+    $booking->save();
+    $connection->commit();
+
+    $id = $booking->reservation_id;
+    $message = $editing ? 'Reservation updated.' : 'Reservation created.';
     http_response_code($editing ? 200 : 201);
     sendResponse(true, $message, ['reservation_id' => $id]);
 }
 
+// Apply only status changes allowed by the reservation strategy.
 function changeBookingStatus($status, $staffOnly)
 {
-    global $pdo;
     requireBookingPost();
     $user = $staffOnly ? checkStaff() : bookingUser();
     $actions = ['Confirmed' => 'can_confirm', 'Completed' => 'can_complete', 'Cancelled' => 'can_cancel'];
@@ -201,16 +190,18 @@ function changeBookingStatus($status, $staffOnly)
         bookingError('Choose a valid reservation action.');
     }
     $id = bookingId($_POST['reservation_id'] ?? '');
-    $pdo->beginTransaction();
-    $row = findBooking($id, $user, true);
-    if (!bookingActions($row, $user)[$actions[$status]]) {
+    // Lock the booking while checking and updating its status.
+    $connection = Capsule::connection();
+    $connection->beginTransaction();
+    $booking = findBooking($id, $user, true);
+    if (!bookingActions($booking, $user)[$actions[$status]]) {
         bookingError('This action is no longer available for this reservation.', 409);
     }
     if ($status == 'Confirmed') {
-        checkCarForBooking($row['vehicle_id'], $row['start_date'], $row['end_date'], $id);
+        checkCarForBooking($booking->vehicle_id, $booking->start_date, $booking->end_date, $id);
     }
-    $stmt = $pdo->prepare('UPDATE reservations SET status = ? WHERE reservation_id = ?');
-    $stmt->execute([$status, $id]);
-    $pdo->commit();
+    $booking->status = $status;
+    $booking->save();
+    $connection->commit();
     sendResponse(true, 'Reservation ' . strtolower($status) . '.', ['reservation_id' => $id]);
 }

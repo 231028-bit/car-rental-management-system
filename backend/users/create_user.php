@@ -1,4 +1,6 @@
 <?php
+use Models\User;
+
 require_once '../includes/functions.php';
 
 checkAdmin();
@@ -23,6 +25,10 @@ if (emailExists($email, 0)) {
     sendResponse(false, 'This email address is already registered.');
 }
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-$stmt = $pdo->prepare('INSERT INTO users (name, email, password, phone, role) VALUES (?, ?, ?, ?, ?)');
-$stmt->execute([$name, $email, $hashedPassword, $phone, $role]);
+// Only an administrator can assign a validated role.
+$user = new User([
+    'name' => $name, 'email' => $email, 'phone' => $phone, 'password' => $hashedPassword,
+]);
+$user->role = $role;
+$user->save();
 sendResponse(true, 'User created successfully');

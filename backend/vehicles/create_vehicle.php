@@ -1,4 +1,6 @@
 <?php
+use Models\Vehicle;
+
 require_once '../includes/functions.php';
 
 checkStaff();
@@ -20,7 +22,10 @@ if (plateExists($plateNumber, 0)) {
     sendResponse(false, 'This plate number is already registered.');
 }
 
-$stmt = $pdo->prepare('INSERT INTO vehicles (make, model, year, plate_number, car_type, price_per_day, status) VALUES (?, ?, ?, ?, ?, ?, ?)');
-$stmt->execute([$make, $model, $year, $plateNumber, $carType, $pricePerDay, $status]);
+Vehicle::create([
+    'make' => $make, 'model' => $model, 'year' => $year,
+    'plate_number' => $plateNumber, 'car_type' => $carType,
+    'price_per_day' => $pricePerDay, 'status' => $status,
+]);
 
 sendResponse(true, 'Vehicle added successfully.');

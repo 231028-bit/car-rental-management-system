@@ -1,0 +1,4 @@
+# XAMPP serves the project root, including hidden files.
+<FilesMatch "(?i)^\.env">
+    Require all denied
+</FilesMatch>

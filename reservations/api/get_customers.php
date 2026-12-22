@@ -1,6 +1,10 @@
 <?php
+use Models\User;
+
 require_once __DIR__ . '/functions.php';
 
 checkStaff();
-$stmt = $pdo->query("SELECT user_id, name FROM users WHERE role = 'Customer' AND password NOT LIKE '!%' ORDER BY name, user_id");
-sendResponse(true, 'Customers loaded.', ['customers' => $stmt->fetchAll()]);
+// Exclude accounts disabled by an administrator.
+$customers = User::where('role', 'Customer')->where('password', 'not like', '!%')
+    ->orderBy('name')->orderBy('user_id')->get(['user_id', 'name']);
+sendResponse(true, 'Customers loaded.', ['customers' => $customers]);

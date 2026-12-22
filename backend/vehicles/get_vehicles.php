@@ -1,13 +1,13 @@
 <?php
+use Models\Vehicle;
+
 require_once '../includes/functions.php';
 //Retrieves vehicles according to the authenticated user's role
 
 $user = checkLogin();
+$query = Vehicle::orderBy('vehicle_id');
 if ($user['role'] == 'Customer') {
-    $stmt = $pdo->prepare("SELECT * FROM vehicles WHERE status = 'Available' ORDER BY vehicle_id");
-} else {
-    $stmt = $pdo->prepare('SELECT * FROM vehicles ORDER BY vehicle_id');
+    $query->where('status', 'Available');
 }
-$stmt->execute();
-$vehicles = $stmt->fetchAll();
+$vehicles = $query->get();
 sendResponse(true, 'Vehicles loaded.', ['vehicles' => $vehicles]);

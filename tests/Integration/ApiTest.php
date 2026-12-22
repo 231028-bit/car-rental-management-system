@@ -1,43 +1,74 @@
 <?php
+use Illuminate\Database\MySqlConnection;
 use PHPUnit\Framework\TestCase;
 
-final class ApiTest extends TestCase
+require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../database/MigrationRunner.php';
+
+// Share only the disposable database setup with migration tests.
+trait TemporaryRentalDatabase
 {
     private static $admin;
-    private static $db;
-    private static $database;
+    protected static $db;
+    protected static $database;
     private static $created = false;
-    private static $server;
-    private static $url;
-    private static $log;
     private static $suffix;
-    private $http;
 
-    //Creates the temporary database and starts a PHP test server
-    public static function setUpBeforeClass(): void
+    // Connect explicitly to a new local database without loading application settings.
+    protected static function createTestDatabase(): MySqlConnection
     {
         self::$suffix = bin2hex(random_bytes(6));
         self::$database = 'car_rental_test_' . self::$suffix;
+        $host = getenv('DB_HOST') ?: 'localhost';
+        $port = getenv('DB_PORT') ?: '3306';
+        $user = getenv('DB_USER') ?: 'root';
+        $password = getenv('DB_PASSWORD') ?: '';
+        if (!in_array($host, ['localhost', '127.0.0.1'], true) || !ctype_digit($port)) {
+            throw new RuntimeException('Integration tests require a local MySQL service.');
+        }
+        $dsn = "mysql:host=$host;port=$port;charset=utf8mb4";
+        $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
+        self::$admin = new PDO($dsn, $user, $password, $options);
+        self::$admin->exec('CREATE DATABASE `' . self::$database . '` CHARACTER SET utf8mb4');
+        self::$created = true;
+        self::$db = new PDO($dsn . ';dbname=' . self::$database, $user, $password, $options);
+        self::$db->exec('SET SESSION default_storage_engine = InnoDB');
+        return new MySqlConnection(self::$db, self::$database);
+    }
+
+    // Drop only the database created by this test.
+    protected static function removeTestDatabase(): void
+    {
+        self::$db = null;
+        if (self::$created) {
+            self::$admin->exec('DROP DATABASE `' . self::$database . '`');
+            self::$created = false;
+        }
+        self::$admin = null;
+    }
+}
+
+// Share the disposable database and HTTP fixtures with the ORM tests.
+abstract class RentalIntegrationTestCase extends TestCase
+{
+    use TemporaryRentalDatabase;
+
+    private static $server;
+    private static $url;
+    private static $log;
+    private $http;
+
+    // Create the temporary database and start a PHP test server.
+    public static function setUpBeforeClass(): void
+    {
         $root = dirname(__DIR__, 2);
         try {
-            self::$admin = new PDO('mysql:host=localhost;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-            self::$admin->exec('CREATE DATABASE `' . self::$database . '` CHARACTER SET utf8mb4');
-            self::$created = true;
-            self::$db = new PDO('mysql:host=localhost;dbname=' . self::$database . ';charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-            self::$db->exec('SET SESSION default_storage_engine = InnoDB');
-
-            $sql = file_get_contents($root . '/database/car_rental_db.sql');
-            if ($sql === false) {
-                throw new RuntimeException('Could not read the database schema.');
-            }
-            $sql = preg_replace('/^\s*--[^\r\n]*/m', '', $sql);
-            foreach (explode(';', $sql) as $statement) {
-                $statement = trim($statement);
-                if (preg_match('/^(CREATE|ALTER) TABLE\s+`(users|vehicles|reservations)`/i', $statement)) {
-                    self::$db->exec($statement);
-                }
-            }
-            if ((int) self::$db->query('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()')->fetchColumn() !== 3) {
+            // Run migrations on the temporary test database.
+            $connection = self::createTestDatabase();
+            $runner = new MigrationRunner($connection);
+            $runner->runPendingMigrations();
+            $tables = $connection->getSchemaBuilder()->getTableListing(self::$database, false);
+            if (array_diff(['users', 'vehicles', 'reservations', 'migrations'], $tables)) {
                 throw new RuntimeException('The test database schema is incomplete.');
             }
 
@@ -50,21 +81,18 @@ final class ApiTest extends TestCase
             fclose($socket);
             self::$url = 'http://' . $address;
             self::$log = tempnam(sys_get_temp_dir(), 'rental-test-');
-            $previous = getenv('RENTAL_TEST_DB');
-            putenv('RENTAL_TEST_DB=' . self::$database);
-            try {
-                $command = [PHP_BINARY];
-                if (php_ini_loaded_file()) {
-                    array_push($command, '-c', php_ini_loaded_file());
-                }
-                array_push($command, '-S', $address, '-t', $root);
-                self::$server = proc_open($command, [
-                    0 => ['pipe', 'r'], 1 => ['file', self::$log, 'a'],
-                    2 => ['file', self::$log, 'a']
-                ], $pipes, $root);
-            } finally {
-                putenv($previous === false ? 'RENTAL_TEST_DB' : 'RENTAL_TEST_DB=' . $previous);
+            $serverEnv = getenv();
+            unset($serverEnv['DB_NAME']);
+            $serverEnv['RENTAL_TEST_DB'] = self::$database;
+            $command = [PHP_BINARY];
+            if (php_ini_loaded_file()) {
+                array_push($command, '-c', php_ini_loaded_file());
             }
+            array_push($command, '-S', $address, '-t', $root);
+            self::$server = proc_open($command, [
+                0 => ['pipe', 'r'], 1 => ['file', self::$log, 'a'],
+                2 => ['file', self::$log, 'a']
+            ], $pipes, $root, $serverEnv);
             if (!is_resource(self::$server)) {
                 throw new RuntimeException('Could not start the PHP test server.');
             }
@@ -96,12 +124,7 @@ final class ApiTest extends TestCase
             proc_close(self::$server);
         }
         self::$server = null;
-        self::$db = null;
-        if (self::$created) {
-            self::$admin->exec('DROP DATABASE `' . self::$database . '`');
-            self::$created = false;
-        }
-        self::$admin = null;
+        self::removeTestDatabase();
         if (self::$log && is_file(self::$log)) {
             unlink(self::$log);
         }
@@ -132,13 +155,13 @@ final class ApiTest extends TestCase
     }
 
     //Generates unique fictional email addresses
-    private function email($id)
+    protected function email($id)
     {
         return 'fixture-' . self::$suffix . '-' . $id . '@example.test';
     }
 
     //Sends HTTP requests and validates responses
-    private function request($path, $data = null, $status = 200, $success = true)
+    protected function request($path, $data = null, $status = 200, $success = true)
     {
         if (!$this->http) {
             $this->http = curl_init();
@@ -164,7 +187,7 @@ final class ApiTest extends TestCase
     }
 
     //Authenticates a fictional user
-    private function login($id, $role)
+    protected function login($id, $role)
     {
         $this->http = null;
         $this->request('backend/auth/login.php', ['email' => $this->email($id), 'password' => 'RentalFixtureOnly123!']);
@@ -177,11 +200,14 @@ final class ApiTest extends TestCase
     }
 
     //Generates dates relative to the current date
-    private function dateAfter($days)
+    protected function dateAfter($days)
     {
         return date('Y-m-d', strtotime('+' . $days . ' days'));
     }
+}
 
+final class ApiTest extends RentalIntegrationTestCase
+{
     //Reads a reservation status directly from the database
     private function reservationStatus($id)
     {

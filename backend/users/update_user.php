@@ -1,4 +1,6 @@
 <?php
+use Models\User;
+
 require_once '../includes/functions.php';
 
 $admin = checkAdmin();
@@ -14,9 +16,8 @@ if ($userId == $admin['user_id']) {
     $role = $admin['role'];
 }
 
-$stmt = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ?');
-$stmt->execute([$userId]);
-if (!$stmt->fetch()) {
+$user = User::find($userId);
+if (!$user) {
     sendResponse(false, 'User not found.');
 }
 $error = validateUser($name, $email, $phone);
@@ -29,6 +30,7 @@ if ($role != 'Customer' && $role != 'Employee' && $role != 'Administrator') {
 if (emailExists($email, $userId)) {
     sendResponse(false, 'This email address is already used by another account.');
 }
-$stmt = $pdo->prepare('UPDATE users SET name = ?, email = ?, phone = ?, role = ? WHERE user_id = ?');
-$stmt->execute([$name, $email, $phone, $role, $userId]);
+$user->fill(['name' => $name, 'email' => $email, 'phone' => $phone]);
+$user->role = $role;
+$user->save();
 sendResponse(true, 'User updated successfully.');

@@ -16,6 +16,5 @@ if (emailExists($email, $userId)) {
     sendResponse(false, 'This email address is already used by another account');
 }
 // The role is not updated here, so users cannot change their own role.
-$stmt = $pdo->prepare('UPDATE users SET name = ?, email = ?, phone = ? WHERE user_id = ?');
-$stmt->execute([$name, $email, $phone, $userId]);
+$user->update(['name' => $name, 'email' => $email, 'phone' => $phone]);
 sendResponse(true, 'Your profile has been updated');

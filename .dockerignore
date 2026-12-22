@@ -1,0 +1,17 @@
+# Only send the application and migration scripts to the builder.
+**
+!composer.json
+!composer.lock
+!backend/
+!frontend/
+!reservations/
+!database/
+database/*
+!database/migrate.php
+!database/MigrationRunner.php
+!database/migrations/
+database/migrations/*
+!database/migrations/*.php
+**/.git*
+**/.env*
+**/*.log

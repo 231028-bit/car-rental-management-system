@@ -1,23 +1,26 @@
 <?php
+use Models\Reservation;
+
 require_once __DIR__ . '/functions.php';
 
 $user = bookingUser();
-$sql = 'SELECT r.reservation_id, r.customer_id, r.vehicle_id, r.start_date, r.end_date, r.created_at, r.status,
-               u.name AS customer_name, v.make, v.model, v.year, v.car_type, v.plate_number, v.price_per_day,
-               DATEDIFF(r.end_date, r.start_date) * v.price_per_day AS estimated_total
-        FROM reservations r
-        JOIN users u ON u.user_id = r.customer_id
-        JOIN vehicles v ON v.vehicle_id = r.vehicle_id';
-$values = [];
+// Load the related records together and restrict customers to their own bookings.
+$query = Reservation::with(['customer:user_id,name', 'vehicle']);
 if (!isRentalStaff($user)) {
-    $sql .= ' WHERE r.customer_id = ?';
-    $values[] = $user['user_id'];
+    $query->where('customer_id', $user['user_id']);
 }
-$stmt = $pdo->prepare($sql . ' ORDER BY r.created_at DESC, r.reservation_id DESC');
-$stmt->execute($values);
+$reservations = $query->orderByDesc('created_at')->orderByDesc('reservation_id')->get();
+
 $bookings = [];
-foreach ($stmt->fetchAll() as $row) {
-    $row['actions'] = bookingActions($row, $user);
+foreach ($reservations as $booking) {
+    // Keep the flat response and the two decimal places used for rental totals.
+    $row = $booking->attributesToArray();
+    $row['customer_name'] = $booking->customer->name;
+    $row += $booking->vehicle->only(['make', 'model', 'year', 'car_type', 'plate_number', 'price_per_day']);
+    $start = new DateTimeImmutable($booking->start_date);
+    $days = $start->diff(new DateTimeImmutable($booking->end_date))->days;
+    $row['estimated_total'] = number_format($days * $row['price_per_day'], 2, '.', '');
+    $row['actions'] = bookingActions($booking, $user);
     $bookings[] = $row;
 }
 sendResponse(true, 'Reservations loaded.', ['reservations' => $bookings, 'today' => date('Y-m-d')]);

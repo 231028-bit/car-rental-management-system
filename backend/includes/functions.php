@@ -1,8 +1,11 @@
 <?php
+use Models\User;
+use Models\Vehicle;
+
 ini_set('session.cookie_httponly', 1);
 session_start();
 
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/eloquent.php';
 
 function sendResponse($success, $message, $extraData = [])
 {
@@ -14,30 +17,26 @@ function sendResponse($success, $message, $extraData = [])
     exit;
 }
 
-
+// Recheck the account on every request in case an administrator disabled it.
 function checkLogin()
 {
-    global $pdo;
-
     if (!isset($_SESSION['user_id'])) {
         http_response_code(401);
         sendResponse(false, 'Please log in first.');
     }
 
-    $stmt = $pdo->prepare('SELECT user_id, name, email, phone, role, password FROM users WHERE user_id = ?');
-    $stmt->execute([$_SESSION['user_id']]);
-    $user = $stmt->fetch();
+    $user = User::find($_SESSION['user_id']);
 
-    if (!$user || isDeactivated($user['password'])) {
+    if (!$user || isDeactivated($user->password)) {
         session_destroy();
         http_response_code(401);
         sendResponse(false, 'Please log in first.');
     }
 
-    unset($user['password']);
     return $user;
 }
 
+// A leading exclamation mark disables login without removing the hash.
 function isDeactivated($passwordHash)
 {
     if (substr($passwordHash, 0, 1) == '!') {
@@ -46,6 +45,7 @@ function isDeactivated($passwordHash)
     return false;
 }
 
+// Restrict account management to administrators.
 function checkAdmin()
 {
     $user = checkLogin();
@@ -81,17 +81,10 @@ function validatePassword($password, $confirmPassword)
     return '';
 }
 
+// Check whether another account already uses this email.
 function emailExists($email, $exceptUserId)
 {
-    global $pdo;
-
-    $stmt = $pdo->prepare('SELECT user_id FROM users WHERE email = ? AND user_id != ?');
-    $stmt->execute([$email, $exceptUserId]);
-
-    if ($stmt->fetch()) {
-        return true;
-    }
-    return false;
+    return User::where('email', $email)->where('user_id', '!=', $exceptUserId)->exists();
 }
 
 function validateVehicle($make, $model, $year, $plateNumber, $carType, $pricePerDay, $status)
@@ -122,18 +115,13 @@ function validateVehicle($make, $model, $year, $plateNumber, $carType, $pricePer
     return '';
 }
 
+// Ignore the current vehicle when checking for a duplicate plate.
 function plateExists($plateNumber, $exceptVehicleId)
 {
-    global $pdo;
-    $stmt = $pdo->prepare('SELECT vehicle_id FROM vehicles WHERE plate_number = ? AND vehicle_id != ?');
-    $stmt->execute([$plateNumber, $exceptVehicleId]);
-
-    if ($stmt->fetch()) {
-        return true;
-    }
-    return false;
+    return Vehicle::where('plate_number', $plateNumber)->where('vehicle_id', '!=', $exceptVehicleId)->exists();
 }
 
+// Allow both employees and administrators to manage vehicles.
 function checkStaff()
 {
     $user = checkLogin();

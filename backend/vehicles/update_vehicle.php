@@ -1,4 +1,6 @@
 <?php
+use Models\Vehicle;
+
 require_once '../includes/functions.php';
 
 checkStaff();
@@ -12,9 +14,8 @@ $carType = $_POST['car_type'] ?? '';
 $pricePerDay = trim($_POST['price_per_day'] ?? '');
 $status = $_POST['status'] ?? '';
 
-$stmt = $pdo->prepare('SELECT vehicle_id FROM vehicles WHERE vehicle_id = ?');
-$stmt->execute([$vehicleId]);
-if (!$stmt->fetch()) {
+$vehicle = Vehicle::find($vehicleId);
+if (!$vehicle) {
     sendResponse(false, 'Vehicle not found.');
 }
 $error = validateVehicle($make, $model, $year, $plateNumber, $carType, $pricePerDay, $status);
@@ -24,6 +25,9 @@ if ($error != '') {
 if (plateExists($plateNumber, $vehicleId)) {
     sendResponse(false, 'This plate number is already used by another vehicle.');
 }
-$stmt = $pdo->prepare('UPDATE vehicles SET make = ?, model = ?, year = ?, plate_number = ?, car_type = ?, price_per_day = ?, status = ? WHERE vehicle_id = ?');
-$stmt->execute([$make, $model, $year, $plateNumber, $carType, $pricePerDay, $status, $vehicleId]);
+$vehicle->update([
+    'make' => $make, 'model' => $model, 'year' => $year,
+    'plate_number' => $plateNumber, 'car_type' => $carType,
+    'price_per_day' => $pricePerDay, 'status' => $status,
+]);
 sendResponse(true, 'Vehicle updated successfully.');
