@@ -1,0 +1,108 @@
+name: Car Rental CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Continuous Integration
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-${{ github.run_id }}
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up PHP and PHPUnit
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, curl, mbstring, dom, xml, xmlwriter
+          tools: composer:v2, phpunit:13
+          coverage: none
+
+      - name: Install Eloquent dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check PHP and JavaScript syntax
+        shell: bash
+        run: |
+          find backend reservations database tests -name '*.php' ! -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
+          find frontend/js reservations/js -name '*.js' ! -path '*/vendor/*' -print0 | xargs -0 -n1 node --check
+
+      - name: Check whitespace in changed lines
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A new branch has no previous commit.
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            BASE=$(git hash-object -t tree /dev/null)
+          fi
+          git diff --check "$BASE" HEAD
+
+      - name: Run Unit Tests
+        run: phpunit --testsuite Unit --testdox
+
+      - name: Run Integration Tests
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_USER: root
+          DB_PASSWORD: ci-only-${{ github.run_id }}
+        run: phpunit --testsuite Integration --testdox
+
+      - name: Validate Docker Compose
+        env:
+          DB_PASSWORD: ci-app-${{ github.run_id }}
+          MYSQL_ROOT_PASSWORD: ci-only-${{ github.run_id }}
+        run: docker compose --env-file .env.example config --quiet
+
+      - name: Build application and database images
+        run: |
+          docker build --target app -t car-rental-app:ci .
+          docker build --target database -t car-rental-db:ci .
+
+  cd:
+    name: Continuous Deployment
+    needs: ci
+    if: needs.ci.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Request Render deployment if configured
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ -z "$RENDER_DEPLOY_HOOK_URL" ]]; then
+            echo "::notice::Deployment skipped. RENDER_DEPLOY_HOOK_URL is not configured."
+            echo "Deployment skipped. No Render hook configured." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=$(curl --silent --fail --max-time 30 --output /dev/null --write-out '%{http_code}' \
+            --request POST --url-query "ref=$GITHUB_SHA" "$RENDER_DEPLOY_HOOK_URL")
+          if [[ "$status" != 2* ]]; then
+            echo "::error::Render rejected the deployment request."
+            exit 1
+          fi
+          echo "Render accepted the request for $GITHUB_SHA. Verify the live deployment in Render." >> "$GITHUB_STEP_SUMMARY"
