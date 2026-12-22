@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find a car | Rental Desk</title>
+    <link rel="stylesheet" href="../frontend/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="css/reservations.css">
+</head>
+<body class="rental-page">
+<nav class="navbar header" aria-label="Main navigation">
+    <div class="container rental-nav">
+        <a class="brand" href="index.php">Rental Desk</a>
+        <div class="rental-links" id="rentalLinks"></div>
+        <div class="rental-account" id="rentalAccount"></div>
+    </div>
+</nav>
+<main class="container">
+    <h1 class="page-title" id="pageTitle">Find your next rental</h1>
+    <p class="page-subtitle" id="pageSubtitle">Choose your dates, compare available cars, and book in a few simple steps.</p>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div class="card mb-4">
+        <form class="card-body" id="searchForm">
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-6 col-lg-4">
+                    <label class="form-label" for="location">Pick-up location</label>
+                    <input class="form-control" id="location" value="Central branch" readonly>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="startDate">Pick-up date</label>
+                    <input class="form-control" type="date" id="startDate" name="start_date" required>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="endDate">Return date</label>
+                    <input class="form-control" type="date" id="endDate" name="end_date" required>
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <button class="btn btn-primary w-100" id="searchButton" type="submit">Search cars</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="card mb-4" id="customerBox" hidden>
+        <div class="card-body">
+            <label class="form-label" for="customerId">Book for a customer</label>
+            <select class="form-select" id="customerId"><option value="">Choose a customer</option></select>
+        </div>
+    </div>
+    <section aria-labelledby="resultCount">
+        <div class="rental-toolbar">
+            <h2 class="section-title mb-0" id="resultCount" aria-live="polite">Available cars</h2>
+            <div class="rental-buttons">
+                <label class="small-text" for="typeFilter">Vehicle type</label>
+                <select id="typeFilter" class="form-select"><option value="">All types</option></select>
+                <label class="visually-hidden" for="sortOrder">Sort cars</label>
+                <select id="sortOrder" class="form-select">
+                    <option value="price-asc">Price, low to high</option>
+                    <option value="price-desc">Price, high to low</option>
+                    <option value="name">Name, A to Z</option>
+                </select>
+            </div>
+        </div>
+        <div id="carGrid" class="rental-grid"></div>
+        <p id="emptyResults" class="rental-empty card" hidden></p>
+    </section>
+    <div class="info-box"><b>Before you book</b> Bring a valid driving license and ID. Payment is collected at the branch.</div>
+</main>
+<footer class="footer"><div class="container rental-split"><span>Rental Desk · Car Rental Management System</span><span>Central branch</span></div></footer>
+
+<dialog class="rental-dialog" id="bookDialog" aria-labelledby="bookHeading">
+    <h2 class="section-title" id="bookHeading">Confirm reservation</h2>
+    <h3 id="chosenCar"></h3>
+    <p class="small-text">Central branch</p>
+    <dl>
+        <dt>Pick-up</dt><dd id="chosenStart"></dd>
+        <dt>Return</dt><dd id="chosenEnd"></dd>
+        <dt>Daily rate</dt><dd id="chosenRate"></dd>
+        <dt>Rental length</dt><dd id="chosenDays"></dd>
+        <dt>Estimated total</dt><dd><strong id="chosenTotal"></strong></dd>
+    </dl>
+    <div id="bookMessage" role="status"></div>
+    <div class="rental-buttons">
+        <button type="button" class="btn btn-primary" id="confirmBooking">Confirm booking</button>
+        <button type="button" class="btn btn-white" id="closeBooking">Back</button>
+    </div>
+</dialog>
+<script src="../frontend/js/common.js"></script>
+<script src="js/rental-common.js"></script>
+<script src="js/find-car.js"></script>
+</body>
+</html>
