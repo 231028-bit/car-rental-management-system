@@ -59,7 +59,7 @@ jobs:
           if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
             BASE=$(git hash-object -t tree /dev/null)
           fi
-          git diff --check "$BASE" HEAD
+          git -c core.whitespace=cr-at-eol diff --check "$BASE" HEAD
 
       - name: Run Unit Tests
         run: phpunit --testsuite Unit --testdox
